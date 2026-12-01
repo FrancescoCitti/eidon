@@ -36,7 +36,7 @@ web-sys = { version = "0.3", features = [
 ] }
 
 # IndexedDB (typed, async)
-rexie = "0.5"
+rexie = "0.6"
 
 # HTTP fetch for model loading
 gloo-net = { version = "0.5", features = ["http"] }

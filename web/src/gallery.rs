@@ -46,7 +46,7 @@ pub async fn gallery_get_all() -> Result<HashMap<String, Vec<Vec<f32>>>, String>
         .transaction(&[STORE], TransactionMode::ReadOnly)
         .map_err(|e| e.to_string())?;
     let store = tx.store(STORE).map_err(|e| e.to_string())?;
-    let all = store.get_all(None, None, None, None).await.map_err(|e| e.to_string())?;
+    let all = store.scan(None, None, None, None).await.map_err(|e| e.to_string())?;
 
     let mut map: HashMap<String, Vec<Vec<f32>>> = HashMap::new();
     for (_, val) in all {
@@ -79,14 +79,14 @@ pub async fn gallery_remove(identity: &str) -> Result<(), String> {
     let store = tx.store(STORE).map_err(|e| e.to_string())?;
 
     // Collect keys + records, delete matching ones
-    let all = store.get_all(None, None, None, None).await.map_err(|e| e.to_string())?;
+    let all = store.scan(None, None, None, None).await.map_err(|e| e.to_string())?;
     for (key, val) in all {
         let rec: Record = match serde_wasm_bindgen::from_value(val) {
             Ok(r) => r,
             Err(_) => continue,
         };
         if rec.identity == identity {
-            store.delete(&key).await.map_err(|e| e.to_string())?;
+            store.delete(key).await.map_err(|e| e.to_string())?;
         }
     }
     tx.done().await.map_err(|e| e.to_string())?;
