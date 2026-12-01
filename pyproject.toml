@@ -25,7 +25,7 @@ dev = [
     "pytest-asyncio>=0.23",
     "httpx2>=0.28",
     "ruff>=0.4",
-    "mypy>=1.9",
+    "mypy>=2.4.1",
 ]
 
 [project.scripts]
