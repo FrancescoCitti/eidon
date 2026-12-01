@@ -70,3 +70,26 @@ jobs:
           tags: eidon:ci
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  # ---------------------------------------------------------------------------
+  # Rust/WASM frontend compile check (web/), so dependency PRs are verified
+  # ---------------------------------------------------------------------------
+  web-check:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: web -> web/target
+
+      - name: Check web crate (wasm32)
+        working-directory: web
+        run: cargo check --target wasm32-unknown-unknown --locked
