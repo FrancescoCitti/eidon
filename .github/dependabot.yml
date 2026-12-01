@@ -19,6 +19,10 @@ updates:
     directory: /docker
     schedule:
       interval: weekly
+    # Python version is pinned to 3.12 (insightface and onnxruntime wheels); bump by hand
+    ignore:
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
   - package-ecosystem: docker-compose
     directory: /docker
     schedule:
