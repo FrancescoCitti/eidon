@@ -47,7 +47,7 @@ wasm-bindgen-futures = "0.4"
 futures = { version = "0.3", default-features = false, features = ["std"] }
 
 # Error handling
-thiserror = "1"
+thiserror = "2"
 
 # Serialization (for IndexedDB records)
 serde = { version = "1", features = ["derive"] }
