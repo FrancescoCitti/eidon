@@ -9,7 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 # UI framework — signal-based reactive WASM frontend
-leptos = { version = "0.6", features = ["csr"] }
+leptos = { version = "0.8", features = ["csr"] }
 
 # Web APIs
 wasm-bindgen = "0.2"
