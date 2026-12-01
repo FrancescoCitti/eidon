@@ -2,7 +2,7 @@
 # Stage 1 — builder
 # Installs all Python dependencies into an isolated venv.
 # =============================================================================
-FROM python:3.12-slim AS builder
+FROM python:3.15-slim AS builder
 
 # Build tools needed to compile wheels (numpy, insightface C extensions)
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -39,7 +39,7 @@ RUN /venv/bin/pip install --no-cache-dir --no-deps .
 # Minimal image: only the venv and application source.
 # Runs as a non-root user.
 # =============================================================================
-FROM python:3.12-slim AS runtime
+FROM python:3.15-slim AS runtime
 
 # Runtime system libraries required by OpenCV headless and ONNX Runtime
 RUN apt-get update && apt-get install -y --no-install-recommends \
