@@ -7,7 +7,7 @@ mod inference;
 mod pipeline;
 mod types;
 
-use leptos::*;
+use leptos::prelude::*;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
@@ -42,13 +42,13 @@ enum Tab { Recognize, Enroll, Profiles }
 
 #[component]
 fn App() -> impl IntoView {
-    let (pipeline, set_pipeline) = create_signal(None::<Rc<Pipeline>>);
-    let (error, set_error) = create_signal(None::<String>);
-    let (loading_msg, set_loading_msg) = create_signal("Loading models…".to_string());
-    let (active_tab, set_tab) = create_signal(Tab::Recognize);
+    let (pipeline, set_pipeline) = RwSignal::new_local(None::<Rc<Pipeline>>).split();
+    let (error, set_error) = signal(None::<String>);
+    let (loading_msg, set_loading_msg) = signal("Loading models…".to_string());
+    let (active_tab, set_tab) = signal(Tab::Recognize);
 
     // Load models once on mount
-    create_effect(move |_| {
+    Effect::new(move |_| {
         spawn_local(async move {
             set_loading_msg.set("Loading models…".into());
             match load_pipeline().await {
@@ -76,7 +76,7 @@ fn App() -> impl IntoView {
                             "."
                         </div>
                     </div>
-                }.into_view();
+                }.into_any();
             }
 
             if pipeline.get().is_none() {
@@ -91,10 +91,10 @@ fn App() -> impl IntoView {
                             "Loading ONNX models (onnxruntime-web). First load may take a few seconds."
                         </div>
                     </div>
-                }.into_view();
+                }.into_any();
             }
 
-            let p = pipeline.get().unwrap();
+            let p = StoredValue::new_local(pipeline.get().unwrap());
 
             view! {
                 <header class="header">
@@ -117,17 +117,17 @@ fn App() -> impl IntoView {
                 <main class="main">
                     {move || match active_tab.get() {
                         Tab::Recognize => view! {
-                            <RecognizeView pipeline=p.clone() />
-                        }.into_view(),
+                            <RecognizeView pipeline=p.get_value() />
+                        }.into_any(),
                         Tab::Enroll => view! {
                             <EnrollView
-                                pipeline=p.clone()
+                                pipeline=p.get_value()
                                 on_done=Callback::new(move |()| set_tab.set(Tab::Recognize))
                             />
-                        }.into_view(),
+                        }.into_any(),
                         Tab::Profiles => view! {
                             <GalleryView />
-                        }.into_view(),
+                        }.into_any(),
                     }}
                 </main>
                 <footer class="app-footer">
@@ -162,13 +162,13 @@ fn App() -> impl IntoView {
                         </button>
                     </div>
                 </footer>
-            }.into_view()
+            }.into_any()
         }}
     }
 }
 
 fn main() {
-    leptos::mount_to(
+    leptos::mount::mount_to(
         web_sys::window()
             .unwrap()
             .document()
@@ -178,5 +178,7 @@ fn main() {
             .dyn_into()
             .unwrap(),
         App,
-    );
+    )
+    // dropping the handle would unmount the app immediately
+    .forget();
 }

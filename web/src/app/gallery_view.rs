@@ -1,14 +1,14 @@
 /// Gallery management view.
 
-use leptos::*;
+use leptos::prelude::*;
 use wasm_bindgen_futures::spawn_local;
 
-use crate::gallery::{gallery_clear, gallery_get_all, gallery_list, gallery_remove};
+use crate::gallery::{gallery_clear, gallery_get_all, gallery_remove};
 
 #[component]
 pub fn GalleryView() -> impl IntoView {
-    let (identities, set_identities) = create_signal(Vec::<(String, usize)>::new());
-    let (loading, set_loading) = create_signal(true);
+    let (identities, set_identities) = signal(Vec::<(String, usize)>::new());
+    let (loading, set_loading) = signal(true);
 
     let refresh = {
         let set_identities = set_identities.clone();
@@ -36,7 +36,7 @@ pub fn GalleryView() -> impl IntoView {
     // Load on mount
     {
         let refresh = refresh.clone();
-        create_effect(move |_| refresh());
+        Effect::new(move |_| refresh());
     }
 
     let on_remove = {
@@ -69,7 +69,7 @@ pub fn GalleryView() -> impl IntoView {
             </p>
         </div>
         {move || if loading.get() {
-            view! { <p class="muted">"Loading…"</p> }.into_view()
+            view! { <p class="muted">"Loading…"</p> }.into_any()
         } else {
             let ids = identities.get();
             if ids.is_empty() {
@@ -77,7 +77,7 @@ pub fn GalleryView() -> impl IntoView {
                     <p class="muted empty-msg">
                         "No identities enrolled yet. Go to Enroll to add someone."
                     </p>
-                }.into_view()
+                }.into_any()
             } else {
                 let on_remove = on_remove.clone();
                 let on_clear = on_clear.clone();
@@ -110,7 +110,7 @@ pub fn GalleryView() -> impl IntoView {
                         class="btn btn-danger"
                         on:click=move |_| on_clear()
                     >"Clear all"</button>
-                }.into_view()
+                }.into_any()
             }
         }}
     }

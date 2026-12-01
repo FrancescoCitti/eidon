@@ -1,4 +1,4 @@
-use leptos::*;
+use leptos::prelude::*;
 use std::rc::Rc;
 use wasm_bindgen::JsCast;
 use wasm_bindgen_futures::spawn_local;
@@ -57,8 +57,10 @@ enum EnrollState {
 
 #[component]
 pub fn EnrollView(pipeline: Rc<Pipeline>, on_done: Callback<()>) -> impl IntoView {
-    let (state, set_state) = create_signal(EnrollState::NameEntry);
-    let (name_input, set_name_input) = create_signal(String::new());
+    // Rc is not Send; keep it in local storage so the view closures stay Send
+    let pipeline = StoredValue::new_local(pipeline);
+    let (state, set_state) = signal(EnrollState::NameEntry);
+    let (name_input, set_name_input) = signal(String::new());
 
     let start = {
         let set_state = set_state.clone();
@@ -89,7 +91,7 @@ pub fn EnrollView(pipeline: Rc<Pipeline>, on_done: Callback<()>) -> impl IntoVie
                     />
                     <button class="btn btn-primary" on:click=move |_| start()>"Next"</button>
                 </div>
-            }.into_view(),
+            }.into_any(),
 
             EnrollState::MethodChoice { name } => {
                 let n1 = name.clone(); let n2 = name.clone();
@@ -111,12 +113,12 @@ pub fn EnrollView(pipeline: Rc<Pipeline>, on_done: Callback<()>) -> impl IntoVie
                             <span class="method-desc">"Select up to 10 images from disk"</span>
                         </button>
                     </div>
-                }.into_view()
+                }.into_any()
             },
 
             EnrollState::Camera { name } => view! {
                 <SessionView
-                    pipeline=pipeline.clone()
+                    pipeline=pipeline.get_value()
                     identity=name.clone()
                     on_done=Callback::new({
                         let set_state = set_state.clone();
@@ -125,11 +127,11 @@ pub fn EnrollView(pipeline: Rc<Pipeline>, on_done: Callback<()>) -> impl IntoVie
                         }
                     })
                 />
-            }.into_view(),
+            }.into_any(),
 
             EnrollState::Upload { name } => view! {
                 <UploadView
-                    pipeline=pipeline.clone()
+                    pipeline=pipeline.get_value()
                     identity=name.clone()
                     on_done=Callback::new({
                         let set_state = set_state.clone();
@@ -143,18 +145,18 @@ pub fn EnrollView(pipeline: Rc<Pipeline>, on_done: Callback<()>) -> impl IntoVie
                         move |()| set_state.set(EnrollState::MethodChoice { name: nm.clone() })
                     })
                 />
-            }.into_view(),
+            }.into_any(),
 
             EnrollState::Done { name, total } => view! {
                 <div class="enroll-done">
                     <div class="done-icon">"✓"</div>
                     <h3>{name.clone()}" enrolled"</h3>
                     <p>{total}" embedding(s) saved to your local profiles."</p>
-                    <button class="btn btn-primary" on:click=move |_| on_done.call(())>
+                    <button class="btn btn-primary" on:click=move |_| on_done.run(())>
                         "Back to Recognize"
                     </button>
                 </div>
-            }.into_view(),
+            }.into_any(),
         }}
     }
 }
@@ -166,10 +168,10 @@ fn UploadView(
     on_done: Callback<(String, usize)>,
     on_cancel: Callback<()>,
 ) -> impl IntoView {
-    let (files, set_files) = create_signal(Vec::<web_sys::File>::new());
-    let (processing, set_processing) = create_signal(false);
-    let (progress, set_progress) = create_signal(0usize);
-    let (status, set_status) = create_signal(String::new());
+    let (files, set_files) = signal(Vec::<web_sys::File>::new());
+    let (processing, set_processing) = signal(false);
+    let (progress, set_progress) = signal(0usize);
+    let (status, set_status) = signal(String::new());
 
     let on_change = move |e: web_sys::Event| {
         let input = e.target().unwrap().dyn_into::<web_sys::HtmlInputElement>().unwrap();
@@ -206,7 +208,7 @@ fn UploadView(
 
             set_processing.set(false);
             if enrolled > 0 {
-                on_done.call((identity.clone(), enrolled));
+                on_done.run((identity.clone(), enrolled));
             } else {
                 set_status.set("No faces detected in the uploaded images. Try different photos.".into());
             }
@@ -230,7 +232,7 @@ fn UploadView(
             {move || {
                 let f = files.get();
                 if f.is_empty() {
-                    view! { <span class="upload-hint">"No files selected"</span> }.into_view()
+                    view! { <span class="upload-hint">"No files selected"</span> }.into_any()
                 } else {
                     view! {
                         <ul class="file-list">
@@ -239,7 +241,7 @@ fn UploadView(
                                 view! { <li class="file-item">{name}</li> }
                             }).collect_view()}
                         </ul>
-                    }.into_view()
+                    }.into_any()
                 }
             }}
         </div>
@@ -251,9 +253,9 @@ fn UploadView(
                         <div class="loading-bar" style=move || format!("width:{pct:.0}%") />
                     </div>
                 </div>
-            }.into_view()
+            }.into_any()
         } else {
-            view! { <span /> }.into_view()
+            view! { <span /> }.into_any()
         }}
         <div class="controls row">
             <button
@@ -269,7 +271,7 @@ fn UploadView(
             <button
                 class="btn btn-ghost"
                 disabled=move || processing.get()
-                on:click=move |_| on_cancel.call(())
+                on:click=move |_| on_cancel.run(())
             >"Cancel"</button>
         </div>
         <div class="status-line">{move || status.get()}</div>
@@ -312,19 +314,19 @@ fn SessionView(
     identity: String,
     on_done: Callback<(String, usize)>,
 ) -> impl IntoView {
-    let video_ref = create_node_ref::<leptos::html::Video>();
-    let (pose_idx, set_pose_idx) = create_signal(0usize);
-    let (_cap_this_pose, set_cap_this_pose) = create_signal(0usize);
-    let (total_captures, set_total_captures) = create_signal(0usize);
-    let (dwell_pct, set_dwell_pct) = create_signal(0.0f64);
-    let (status, set_status) = create_signal(String::from("Starting camera..."));
-    let (camera_ready, set_camera_ready) = create_signal(false);
-    let (capture_trigger, set_capture_trigger) = create_signal(false);
+    let video_ref = NodeRef::<leptos::html::Video>::new();
+    let (pose_idx, set_pose_idx) = signal(0usize);
+    let (_cap_this_pose, set_cap_this_pose) = signal(0usize);
+    let (total_captures, set_total_captures) = signal(0usize);
+    let (dwell_pct, set_dwell_pct) = signal(0.0f64);
+    let (status, set_status) = signal(String::from("Starting camera..."));
+    let (camera_ready, set_camera_ready) = signal(false);
+    let (capture_trigger, set_capture_trigger) = signal(false);
 
     let identity_clone = identity.clone();
     let pipeline_rc = pipeline.clone();
 
-    create_effect(move |_| {
+    Effect::new(move |_| {
         let Some(video) = video_ref.get() else { return };
         let set_camera_ready = set_camera_ready.clone();
         let set_status = set_status.clone();
@@ -363,7 +365,7 @@ fn SessionView(
         let pipeline_rc = pipeline_rc.clone();
         let identity = identity_clone.clone();
 
-        create_effect(move |_| {
+        Effect::new(move |_| {
             if !camera_ready.get() { return; }
             let Some(video_el) = video_ref.get() else { return };
             let pipeline = pipeline_rc.clone();
@@ -457,7 +459,7 @@ fn SessionView(
             </button>
             <button
                 class="btn btn-ghost"
-                on:click=move |_| on_done.call((identity_clone.clone(), total_captures.get_untracked()))
+                on:click=move |_| on_done.run((identity_clone.clone(), total_captures.get_untracked()))
             >"Cancel"</button>
         </div>
         <div class="status-line">{move || status.get()}</div>
@@ -486,7 +488,7 @@ async fn do_capture(
                 let finished = set_pose_idx
                     .try_update(|p| { *p += 1; *p >= POSES.len() })
                     .unwrap_or(true);
-                if finished { on_done.call((identity.to_owned(), total)); }
+                if finished { on_done.run((identity.to_owned(), total)); }
             }
         }
         Ok(false) => set_status.set("No face detected. Position your face in the frame.".into()),

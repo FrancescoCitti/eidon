@@ -1,4 +1,4 @@
-use leptos::*;
+use leptos::prelude::*;
 use std::rc::Rc;
 use wasm_bindgen::prelude::*;
 use wasm_bindgen::JsCast;
@@ -37,7 +37,7 @@ fn draw_overlay(
         let x1 = w - ox2;
         let x2 = w - ox1;
         let color = if r.matched { GREEN } else { ORANGE };
-        ctx.set_stroke_style(&color.into());
+        ctx.set_stroke_style_str(color);
         ctx.set_line_width(2.0);
         ctx.stroke_rect(x1, y1, x2 - x1, y2 - y1);
         let label = if r.matched {
@@ -68,20 +68,20 @@ fn draw_label(
     } else {
         (y + th + pad, y, y + th + pad * 2.0)
     };
-    ctx.set_fill_style(&SHADOW.into());
+    ctx.set_fill_style_str(SHADOW);
     ctx.fill_rect(x - pad, bg_y1, tw + pad * 2.0, bg_y2 - bg_y1 + 2.0);
-    ctx.set_fill_style(&color.into());
+    ctx.set_fill_style_str(color);
     let _ = ctx.fill_text(text, x, text_y);
 }
 
 #[component]
 pub fn RecognizeView(pipeline: Rc<Pipeline>) -> impl IntoView {
-    let video_ref = create_node_ref::<leptos::html::Video>();
-    let canvas_ref = create_node_ref::<leptos::html::Canvas>();
-    let (status, set_status) = create_signal(String::from("Starting camera..."));
+    let video_ref = NodeRef::<leptos::html::Video>::new();
+    let canvas_ref = NodeRef::<leptos::html::Canvas>::new();
+    let (status, set_status) = signal(String::from("Starting camera..."));
 
     let pipeline_rc = pipeline.clone();
-    create_effect(move |_| {
+    Effect::new(move |_| {
         let video_el = video_ref.get();
         let canvas_el = canvas_ref.get();
         if video_el.is_none() || canvas_el.is_none() { return; }
@@ -131,7 +131,7 @@ pub fn RecognizeView(pipeline: Rc<Pipeline>) -> impl IntoView {
             set_status.set(String::new());
 
             // Shared results between the two loops.
-            let (results_read, results_write) = create_signal(Vec::<RecognitionResult>::new());
+            let (results_read, results_write) = signal(Vec::<RecognitionResult>::new());
 
             // Render loop — runs at display refresh rate via requestAnimationFrame.
             {
