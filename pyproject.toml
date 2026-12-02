@@ -9,7 +9,7 @@ description = "Production-grade real-time facial recognition pipeline using ArcF
 requires-python = ">=3.11"
 dependencies = [
     "insightface>=2.1",
-    "onnxruntime>=1.17",
+    "onnxruntime>=1.32.0",
     "opencv-python>=5.1.0.95",
     "numpy>=2.4.6",
     "fastapi>=0.110",
