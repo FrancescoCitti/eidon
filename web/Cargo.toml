@@ -42,7 +42,7 @@ rexie = "0.6"
 gloo-net = { version = "0.6", features = ["http"] }
 
 # Async helpers
-gloo-timers = { version = "0.3", features = ["futures"] }
+gloo-timers = { version = "0.4", features = ["futures"] }
 wasm-bindgen-futures = "0.4"
 futures = { version = "0.3", default-features = false, features = ["std"] }
 
