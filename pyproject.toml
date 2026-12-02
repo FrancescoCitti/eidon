@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Production-grade real-time facial recognition pipeline using ArcFace and RetinaFace"
 requires-python = ">=3.11"
 dependencies = [
-    "insightface>=0.7",
+    "insightface>=2.1",
     "onnxruntime>=1.17",
     "opencv-python>=5.1.0.95",
     "numpy>=2.4.6",
